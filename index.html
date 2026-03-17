@@ -119,7 +119,7 @@
     <div class="container">
         <div class="theme-switch" id="themeToggle">🌞 Light / 🌙 Dark</div>
         <h1>🚀 AI Stock Trader Pro for Kids</h1>
-        <p style="text-align:center;">Start with 1000 ETB • The robot trades all by itself!</p>
+        <p style="text-align:center;">Start with 1000 ETB • The robot trades all by itself and only sells for profit! 🎯</p>
 
         <!-- Money cards -->
         <div class="balance">
@@ -306,17 +306,17 @@
             let profitTarget = 1 + (parseFloat(profitTargetInput.value) / 100) || 1.05;
             let sma = computeSMA(period);
 
-            // SELL if price is high enough
+            // SELL only if price is higher than buy price (profit!)
             for (let i = holdings.length - 1; i >= 0; i--) {
                 let h = holdings[i];
                 if (currentPrice >= h.buyPrice * profitTarget) {
                     cash += h.qty * currentPrice;
-                    log(`💰 SOLD ${h.qty} ${h.symbol} at ${currentPrice.toFixed(2)}`, 'sell');
+                    log(`💰 SOLD ${h.qty} ${h.symbol} at ${currentPrice.toFixed(2)} (Profit!)`, 'sell');
                     holdings.splice(i, 1);
                 }
             }
 
-            // BUY if price is low
+            // BUY if price is low (below average)
             if (currentPrice < sma && cash >= currentPrice) {
                 let sharesToBuy = Math.floor(cash / currentPrice);
                 if (sharesToBuy > 0) {
