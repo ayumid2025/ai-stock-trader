@@ -3,75 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🤖 AI Stock Trader for Kids</title>
-    <!-- Chart.js to draw pretty pictures -->
+    <title>🏦 AI Stock Trader with Bank Simulator</title>
+    <!-- Chart.js for pretty charts -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <style>
-        /* All the pretty colors and shapes */
+        /* 🌈 Fun colors and rounded shapes */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            font-family: 'Comic Sans MS', 'Chalkboard', cursive;
-            background: #b8e1fc;
+            font-family: 'Comic Sans MS', 'Chalkboard', cursive, sans-serif;
+            background: #a8e6cf;
             padding: 20px;
+            transition: background 0.3s;
         }
         .container {
-            max-width: 1200px;
+            max-width: 1300px;
             margin: 0 auto;
-            background: white;
-            border-radius: 40px;
-            box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(5px);
+            border-radius: 50px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
             padding: 30px;
             border: 5px solid gold;
         }
         h1 {
             font-size: 3rem;
-            color: #ff6b6b;
-            text-shadow: 3px 3px 0 #f9ca24;
+            background: linear-gradient(135deg, #ff6b6b, #f9ca24);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
             text-align: center;
+            margin-bottom: 10px;
         }
+        .subtitle {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #2d3436;
+            margin-bottom: 30px;
+        }
+        /* Bank and Trading Tabs */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        .tab-button {
+            padding: 15px 30px;
+            font-size: 1.3rem;
+            border: none;
+            border-radius: 40px;
+            background: #fdcb6e;
+            color: #2d3436;
+            cursor: pointer;
+            transition: 0.2s;
+            font-weight: bold;
+            box-shadow: 0 5px 0 #e17055;
+        }
+        .tab-button.active {
+            background: #00b894;
+            color: white;
+            box-shadow: 0 5px 0 #008b74;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        /* Balance cards */
         .balance {
             display: flex;
             gap: 20px;
             justify-content: center;
             margin: 30px 0;
+            flex-wrap: wrap;
         }
         .card {
-            background: #6c5ce7;
+            background: linear-gradient(135deg, #6c5ce7, #a363d9);
             color: white;
             padding: 20px;
             border-radius: 30px;
             text-align: center;
-            flex: 1;
-            font-size: 1.5rem;
+            flex: 1 1 200px;
+            font-size: 1.3rem;
             box-shadow: 0 10px 0 #4834d4;
         }
-        .card span { font-size: 2.5rem; display: block; }
+        .card i { font-size: 2rem; margin-bottom: 10px; }
+        .card span { font-size: 2rem; display: block; font-weight: bold; }
+        /* Market data cards */
         .market {
+            display: flex;
+            gap: 15px;
+            justify-content: space-around;
             background: #ffeaa7;
             padding: 20px;
-            border-radius: 30px;
+            border-radius: 40px;
             margin: 20px 0;
-            display: flex;
-            justify-content: space-around;
-            font-size: 1.5rem;
             border: 3px solid #fdcb6e;
         }
+        .market-item {
+            text-align: center;
+            font-size: 1.2rem;
+        }
+        .market-item .value {
+            font-size: 2rem;
+            font-weight: bold;
+            display: block;
+        }
+        /* Charts */
         .chart-container {
             height: 250px;
             margin: 30px 0;
             background: #dfe6e9;
             border-radius: 30px;
-            padding: 10px;
+            padding: 15px;
         }
+        /* Holdings table */
         .holdings table {
             width: 100%;
             border-collapse: collapse;
             background: #74b9ff;
             border-radius: 20px;
             overflow: hidden;
+            margin: 20px 0;
         }
-        th { background: #0984e3; color: white; padding: 10px; }
-        td { background: #dfe6e9; padding: 10px; text-align: center; }
+        th { background: #0984e3; color: white; padding: 12px; font-size: 1.1rem; }
+        td { background: #dfe6e9; padding: 12px; text-align: center; }
+        /* Log */
         .log {
             background: #2d3436;
             color: #00ff00;
@@ -81,8 +140,10 @@
             height: 150px;
             overflow-y: scroll;
             margin: 20px 0;
+            font-size: 0.9rem;
         }
-        .settings {
+        /* Settings and Bank controls */
+        .settings, .bank-controls {
             display: flex;
             flex-wrap: wrap;
             gap: 15px;
@@ -90,21 +151,35 @@
             background: #fab1a0;
             padding: 20px;
             border-radius: 40px;
+            margin: 20px 0;
         }
-        .setting-item {
+        .setting-item, .bank-item {
             background: #fd79a8;
-            padding: 10px;
+            padding: 10px 20px;
             border-radius: 30px;
             color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
         }
-        input {
-            padding: 5px;
-            border-radius: 10px;
+        input, button {
+            padding: 8px 12px;
+            border-radius: 20px;
             border: none;
-            width: 60px;
-            text-align: center;
+            font-family: inherit;
+            font-size: 1rem;
         }
-        .theme-switch {
+        button {
+            background: #00b894;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+            box-shadow: 0 4px 0 #008b74;
+        }
+        button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #008b74; }
+        .bank-item button { background: #0984e3; box-shadow: 0 4px 0 #0652a5; }
+        /* Theme toggle */
+        .theme-toggle {
             position: absolute;
             top: 20px;
             right: 20px;
@@ -112,84 +187,143 @@
             padding: 10px 20px;
             border-radius: 40px;
             cursor: pointer;
+            border: 2px solid #fdcb6e;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="theme-switch" id="themeToggle">🌞 Light / 🌙 Dark</div>
-        <h1>🚀 AI Stock Trader Pro for Kids</h1>
-        <p style="text-align:center;">Start with 1000 ETB • The robot trades all by itself and only sells for profit! 🎯</p>
+        <div class="theme-toggle" id="themeToggle">🌞 Light / 🌙 Dark</div>
+        <h1>🏦 AI Stock Trader with Bank</h1>
+        <div class="subtitle">Start with 1000 ETB in trading + 5000 ETB in bank • Robot trades for profit</div>
 
-        <!-- Money cards -->
-        <div class="balance">
-            <div class="card">
-                💰 Cash<br>
-                <span id="cash">1000.00</span> ETB
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab-button active" id="tabTrading">📈 Trading</button>
+            <button class="tab-button" id="tabBank">🏦 Bank</button>
+        </div>
+
+        <!-- Trading Tab -->
+        <div id="tradingTab" class="tab-content active">
+            <!-- Balance cards -->
+            <div class="balance">
+                <div class="card">
+                    <i class="fas fa-coins"></i>
+                    Cash for Trading<br>
+                    <span id="cash">1000.00</span> ETB
+                </div>
+                <div class="card">
+                    <i class="fas fa-chart-line"></i>
+                    Stocks Value<br>
+                    <span id="portfolioValue">0.00</span> ETB
+                </div>
+                <div class="card">
+                    <i class="fas fa-gem"></i>
+                    Total Equity<br>
+                    <span id="totalEquity">1000.00</span> ETB
+                </div>
             </div>
-            <div class="card">
-                📦 Stocks Value<br>
-                <span id="portfolioValue">0.00</span> ETB
+
+            <!-- Market data -->
+            <div class="market">
+                <div class="market-item">
+                    <span class="value" id="price">50.00</span>
+                    <span>Price</span>
+                </div>
+                <div class="market-item">
+                    <span class="value" id="sma">0.00</span>
+                    <span>SMA</span>
+                </div>
+                <div class="market-item">
+                    <span class="value" id="signal">WAITING</span>
+                    <span>Signal</span>
+                </div>
             </div>
-            <div class="card">
-                💎 Total<br>
-                <span id="totalEquity">1000.00</span> ETB
+
+            <!-- Price chart -->
+            <div class="chart-container">
+                <canvas id="priceChart"></canvas>
+            </div>
+
+            <!-- Holdings -->
+            <div class="holdings">
+                <h2>📋 My Stocks</h2>
+                <table>
+                    <thead>
+                        <tr><th>Stock</th><th>Qty</th><th>Buy Price</th><th>Current</th><th>Profit</th></tr>
+                    </thead>
+                    <tbody id="holdingsBody">
+                        <tr><td colspan="5">No stocks yet – let the bot buy!</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Log -->
+            <div class="log" id="logContainer"></div>
+
+            <!-- Trading settings -->
+            <div class="settings">
+                <div class="setting-item">
+                    <i class="fas fa-chart-line"></i> SMA period <input type="number" id="smaPeriod" value="20" min="5" max="50">
+                </div>
+                <div class="setting-item">
+                    <i class="fas fa-bullseye"></i> Profit % <input type="number" id="profitTarget" value="5" min="1" max="20" step="0.5">
+                </div>
+                <div class="setting-item">
+                    <i class="fas fa-clock"></i> Update sec <input type="number" id="updateInterval" value="5" min="2" max="60">
+                </div>
             </div>
         </div>
 
-        <!-- Live market data -->
-        <div class="market">
-            <div>📈 Price: <span id="price">50.00</span></div>
-            <div>📉 SMA: <span id="sma">0.00</span></div>
-            <div>🚦 Signal: <span id="signal">WAITING</span></div>
-        </div>
-
-        <!-- Chart of price -->
-        <div class="chart-container">
-            <canvas id="priceChart"></canvas>
-        </div>
-
-        <!-- What I own -->
-        <div class="holdings">
-            <h2>📋 My Stocks</h2>
-            <table>
-                <thead>
-                    <tr><th>Stock</th><th>Qty</th><th>Buy Price</th><th>Current</th><th>Profit</th></tr>
-                </thead>
-                <tbody id="holdingsBody">
-                    <tr><td colspan="5">Nothing yet – let the bot buy!</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <!-- What happened -->
-        <div class="log" id="logContainer"></div>
-
-        <!-- Knobs to turn -->
-        <div class="settings">
-            <div class="setting-item">
-                📏 SMA period <input type="number" id="smaPeriod" value="20" min="5" max="50">
+        <!-- Bank Tab -->
+        <div id="bankTab" class="tab-content">
+            <div class="balance">
+                <div class="card">
+                    <i class="fas fa-piggy-bank"></i>
+                    Bank Balance<br>
+                    <span id="bankBalance">5000.00</span> ETB
+                </div>
+                <div class="card">
+                    <i class="fas fa-coins"></i>
+                    Trading Cash<br>
+                    <span id="tradingCashDisplay">1000.00</span> ETB
+                </div>
             </div>
-            <div class="setting-item">
-                🎯 Profit % <input type="number" id="profitTarget" value="5" min="1" max="20" step="0.5">
+
+            <div class="bank-controls">
+                <div class="bank-item">
+                    <i class="fas fa-arrow-down"></i> Deposit to Trading
+                    <input type="number" id="depositAmount" value="100" min="1" max="5000">
+                    <button id="depositBtn">Deposit</button>
+                </div>
+                <div class="bank-item">
+                    <i class="fas fa-arrow-up"></i> Withdraw to Bank
+                    <input type="number" id="withdrawAmount" value="100" min="1" max="5000">
+                    <button id="withdrawBtn">Withdraw</button>
+                </div>
             </div>
-            <div class="setting-item">
-                ⏱️ Update sec <input type="number" id="updateInterval" value="5" min="2" max="60">
+
+            <div class="log" id="bankLog" style="height:200px;">
+                <div>🏦 Welcome to your bank! Deposit or withdraw fake money.</div>
             </div>
         </div>
     </div>
 
     <script>
         // ========== THE BRAIN OF THE ROBOT ==========
+        // Trading state
         let cash = 1000;
         let holdings = [];
         let priceHistory = [];
         let currentPrice = 50;
         let lastPrice = 50;
         let timeoutId = null;
-        let isRunning = true;  // starts automatically
+        let isRunning = true;
 
-        // Get all the display boxes
+        // Bank state
+        let bankBalance = 5000; // starting bank money
+
+        // DOM elements
         const cashEl = document.getElementById('cash');
         const portfolioValEl = document.getElementById('portfolioValue');
         const totalEquityEl = document.getElementById('totalEquity');
@@ -198,19 +332,24 @@
         const signalEl = document.getElementById('signal');
         const holdingsBody = document.getElementById('holdingsBody');
         const logContainer = document.getElementById('logContainer');
+        const bankLog = document.getElementById('bankLog');
 
-        // Settings knobs
+        // Settings inputs
         const smaPeriodInput = document.getElementById('smaPeriod');
         const profitTargetInput = document.getElementById('profitTarget');
         const updateIntervalInput = document.getElementById('updateInterval');
 
-        // Chart stuff
+        // Bank display
+        const bankBalanceEl = document.getElementById('bankBalance');
+        const tradingCashDisplay = document.getElementById('tradingCashDisplay');
+
+        // Chart
         let priceChart;
         const priceLabels = [];
         const priceDataset = [];
         const smaDataset = [];
 
-        // Make chart
+        // ========== INIT CHART ==========
         function initChart() {
             const ctx = document.getElementById('priceChart').getContext('2d');
             priceChart = new Chart(ctx, {
@@ -230,7 +369,7 @@
             });
         }
 
-        // Compute average
+        // ========== HELPER FUNCTIONS ==========
         function computeSMA(period) {
             if (priceHistory.length < period) return currentPrice;
             let recent = priceHistory.slice(-period);
@@ -239,9 +378,11 @@
             return sum / period;
         }
 
-        // Update numbers on screen
         function updateUI() {
             cashEl.textContent = cash.toFixed(2);
+            tradingCashDisplay.textContent = cash.toFixed(2);
+            bankBalanceEl.textContent = bankBalance.toFixed(2);
+
             let portfolioValue = 0;
             for (let h of holdings) portfolioValue += h.qty * currentPrice;
             portfolioValEl.textContent = portfolioValue.toFixed(2);
@@ -253,7 +394,7 @@
             smaEl.textContent = sma.toFixed(2);
             signalEl.textContent = currentPrice < sma ? 'BUY 📈' : 'HOLD 🤔';
 
-            // Draw holdings table
+            // Holdings table
             let html = '';
             if (holdings.length === 0) {
                 html = '<tr><td colspan="5">No stocks yet</td></tr>';
@@ -272,20 +413,28 @@
             holdingsBody.innerHTML = html;
         }
 
-        // Write a message in the log
-        function log(message, type) {
+        function log(message, type, target = 'trading') {
             let entry = document.createElement('div');
             let time = new Date().toLocaleTimeString();
             entry.textContent = `[${time}] ${message}`;
             if (type === 'buy') entry.style.color = 'lightgreen';
             else if (type === 'sell') entry.style.color = 'skyblue';
-            logContainer.prepend(entry);
-            if (logContainer.children.length > 20) {
-                logContainer.removeChild(logContainer.lastChild);
+            else if (type === 'bank') entry.style.color = 'gold';
+            
+            if (target === 'trading') {
+                logContainer.prepend(entry);
+                if (logContainer.children.length > 20) {
+                    logContainer.removeChild(logContainer.lastChild);
+                }
+            } else {
+                bankLog.prepend(entry);
+                if (bankLog.children.length > 20) {
+                    bankLog.removeChild(bankLog.lastChild);
+                }
             }
         }
 
-        // Make a random price change (like a wiggly line)
+        // ========== PRICE SIMULATION ==========
         function generatePrice() {
             let change = (Math.random() - 0.5) * 3;
             let newPrice = currentPrice + change;
@@ -294,7 +443,7 @@
             return newPrice;
         }
 
-        // This is where the robot decides to buy or sell
+        // ========== TRADING LOGIC ==========
         function checkAndTrade() {
             lastPrice = currentPrice;
             currentPrice = generatePrice();
@@ -306,17 +455,17 @@
             let profitTarget = 1 + (parseFloat(profitTargetInput.value) / 100) || 1.05;
             let sma = computeSMA(period);
 
-            // SELL only if price is higher than buy price (profit!)
+            // SELL only at profit
             for (let i = holdings.length - 1; i >= 0; i--) {
                 let h = holdings[i];
                 if (currentPrice >= h.buyPrice * profitTarget) {
                     cash += h.qty * currentPrice;
-                    log(`💰 SOLD ${h.qty} ${h.symbol} at ${currentPrice.toFixed(2)} (Profit!)`, 'sell');
+                    log(`💰 SOLD ${h.qty} SIM at ${currentPrice.toFixed(2)} (Profit!)`, 'sell');
                     holdings.splice(i, 1);
                 }
             }
 
-            // BUY if price is low (below average)
+            // BUY if price below SMA
             if (currentPrice < sma && cash >= currentPrice) {
                 let sharesToBuy = Math.floor(cash / currentPrice);
                 if (sharesToBuy > 0) {
@@ -341,7 +490,7 @@
             priceChart.update();
         }
 
-        // This runs the robot over and over
+        // ========== AUTOMATIC LOOP ==========
         function runRobot() {
             if (!isRunning) return;
             checkAndTrade();
@@ -349,21 +498,72 @@
             timeoutId = setTimeout(runRobot, interval);
         }
 
-        // Start when page loads
+        // ========== BANK SIMULATOR ==========
+        document.getElementById('depositBtn').addEventListener('click', () => {
+            let amount = parseFloat(document.getElementById('depositAmount').value);
+            if (isNaN(amount) || amount <= 0) return;
+            if (amount > bankBalance) {
+                log('❌ Not enough bank balance!', 'bank', 'bank');
+                return;
+            }
+            bankBalance -= amount;
+            cash += amount;
+            updateUI();
+            log(`🏦 Deposited ${amount.toFixed(2)} ETB from bank to trading`, 'bank', 'bank');
+        });
+
+        document.getElementById('withdrawBtn').addEventListener('click', () => {
+            let amount = parseFloat(document.getElementById('withdrawAmount').value);
+            if (isNaN(amount) || amount <= 0) return;
+            if (amount > cash) {
+                log('❌ Not enough trading cash!', 'bank', 'bank');
+                return;
+            }
+            cash -= amount;
+            bankBalance += amount;
+            updateUI();
+            log(`🏦 Withdrew ${amount.toFixed(2)} ETB from trading to bank`, 'bank', 'bank');
+        });
+
+        // ========== TAB SWITCHING ==========
+        const tabTrading = document.getElementById('tabTrading');
+        const tabBank = document.getElementById('tabBank');
+        const tradingTab = document.getElementById('tradingTab');
+        const bankTab = document.getElementById('bankTab');
+
+        tabTrading.addEventListener('click', () => {
+            tabTrading.classList.add('active');
+            tabBank.classList.remove('active');
+            tradingTab.classList.add('active');
+            bankTab.classList.remove('active');
+        });
+
+        tabBank.addEventListener('click', () => {
+            tabBank.classList.add('active');
+            tabTrading.classList.remove('active');
+            bankTab.classList.add('active');
+            tradingTab.classList.remove('active');
+        });
+
+        // ========== THEME TOGGLE ==========
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            let body = document.body;
+            if (body.style.background === 'rgb(44, 62, 80)') { // dark
+                body.style.background = '#a8e6cf';
+            } else {
+                body.style.background = '#2c3e50';
+            }
+        });
+
+        // ========== START EVERYTHING ==========
         window.addEventListener('load', () => {
             initChart();
             updateUI();
             runRobot();
         });
 
-        // Stop if we leave the page
         window.addEventListener('beforeunload', () => {
             if (timeoutId) clearTimeout(timeoutId);
-        });
-
-        // Fancy dark/light mode
-        document.getElementById('themeToggle').addEventListener('click', () => {
-            document.body.style.background = document.body.style.background === '#b8e1fc' ? '#2c3e50' : '#b8e1fc';
         });
     </script>
 </body>
