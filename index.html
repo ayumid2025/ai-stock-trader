@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 AI Stock Trader for Kids</title>
+    <!-- Chart.js to draw pretty pictures -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* All the pretty colors and shapes */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard', cursive;
+            background: #b8e1fc;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 20px 30px rgba(0,0,0,0.2);
+            padding: 30px;
+            border: 5px solid gold;
+        }
+        h1 {
+            font-size: 3rem;
+            color: #ff6b6b;
+            text-shadow: 3px 3px 0 #f9ca24;
+            text-align: center;
+        }
+        .balance {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        .card {
+            background: #6c5ce7;
+            color: white;
+            padding: 20px;
+            border-radius: 30px;
+            text-align: center;
+            flex: 1;
+            font-size: 1.5rem;
+            box-shadow: 0 10px 0 #4834d4;
+        }
+        .card span { font-size: 2.5rem; display: block; }
+        .market {
+            background: #ffeaa7;
+            padding: 20px;
+            border-radius: 30px;
+            margin: 20px 0;
+            display: flex;
+            justify-content: space-around;
+            font-size: 1.5rem;
+            border: 3px solid #fdcb6e;
+        }
+        .chart-container {
+            height: 250px;
+            margin: 30px 0;
+            background: #dfe6e9;
+            border-radius: 30px;
+            padding: 10px;
+        }
+        .holdings table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #74b9ff;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        th { background: #0984e3; color: white; padding: 10px; }
+        td { background: #dfe6e9; padding: 10px; text-align: center; }
+        .log {
+            background: #2d3436;
+            color: #00ff00;
+            font-family: monospace;
+            padding: 20px;
+            border-radius: 20px;
+            height: 150px;
+            overflow-y: scroll;
+            margin: 20px 0;
+        }
+        .settings {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            background: #fab1a0;
+            padding: 20px;
+            border-radius: 40px;
+        }
+        .setting-item {
+            background: #fd79a8;
+            padding: 10px;
+            border-radius: 30px;
+            color: white;
+        }
+        input {
+            padding: 5px;
+            border-radius: 10px;
+            border: none;
+            width: 60px;
+            text-align: center;
+        }
+        .theme-switch {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ffeaa7;
+            padding: 10px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="theme-switch" id="themeToggle">🌞 Light / 🌙 Dark</div>
+        <h1>🚀 AI Stock Trader Pro for Kids</h1>
+        <p style="text-align:center;">Start with 1000 ETB • The robot trades all by itself!</p>
+
+        <!-- Money cards -->
+        <div class="balance">
+            <div class="card">
+                💰 Cash<br>
+                <span id="cash">1000.00</span> ETB
+            </div>
+            <div class="card">
+                📦 Stocks Value<br>
+                <span id="portfolioValue">0.00</span> ETB
+            </div>
+            <div class="card">
+                💎 Total<br>
+                <span id="totalEquity">1000.00</span> ETB
+            </div>
+        </div>
+
+        <!-- Live market data -->
+        <div class="market">
+            <div>📈 Price: <span id="price">50.00</span></div>
+            <div>📉 SMA: <span id="sma">0.00</span></div>
+            <div>🚦 Signal: <span id="signal">WAITING</span></div>
+        </div>
+
+        <!-- Chart of price -->
+        <div class="chart-container">
+            <canvas id="priceChart"></canvas>
+        </div>
+
+        <!-- What I own -->
+        <div class="holdings">
+            <h2>📋 My Stocks</h2>
+            <table>
+                <thead>
+                    <tr><th>Stock</th><th>Qty</th><th>Buy Price</th><th>Current</th><th>Profit</th></tr>
+                </thead>
+                <tbody id="holdingsBody">
+                    <tr><td colspan="5">Nothing yet – let the bot buy!</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- What happened -->
+        <div class="log" id="logContainer"></div>
+
+        <!-- Knobs to turn -->
+        <div class="settings">
+            <div class="setting-item">
+                📏 SMA period <input type="number" id="smaPeriod" value="20" min="5" max="50">
+            </div>
+            <div class="setting-item">
+                🎯 Profit % <input type="number" id="profitTarget" value="5" min="1" max="20" step="0.5">
+            </div>
+            <div class="setting-item">
+                ⏱️ Update sec <input type="number" id="updateInterval" value="5" min="2" max="60">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== THE BRAIN OF THE ROBOT ==========
+        let cash = 1000;
+        let holdings = [];
+        let priceHistory = [];
+        let currentPrice = 50;
+        let lastPrice = 50;
+        let timeoutId = null;
+        let isRunning = true;  // starts automatically
+
+        // Get all the display boxes
+        const cashEl = document.getElementById('cash');
+        const portfolioValEl = document.getElementById('portfolioValue');
+        const totalEquityEl = document.getElementById('totalEquity');
+        const priceEl = document.getElementById('price');
+        const smaEl = document.getElementById('sma');
+        const signalEl = document.getElementById('signal');
+        const holdingsBody = document.getElementById('holdingsBody');
+        const logContainer = document.getElementById('logContainer');
+
+        // Settings knobs
+        const smaPeriodInput = document.getElementById('smaPeriod');
+        const profitTargetInput = document.getElementById('profitTarget');
+        const updateIntervalInput = document.getElementById('updateInterval');
+
+        // Chart stuff
+        let priceChart;
+        const priceLabels = [];
+        const priceDataset = [];
+        const smaDataset = [];
+
+        // Make chart
+        function initChart() {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: priceLabels,
+                    datasets: [
+                        { label: 'Price', data: priceDataset, borderColor: '#e17055', backgroundColor: 'rgba(225,112,85,0.1)', tension: 0.1 },
+                        { label: 'SMA', data: smaDataset, borderColor: '#0984e3', backgroundColor: 'transparent', borderDash: [5,5] }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false
+                }
+            });
+        }
+
+        // Compute average
+        function computeSMA(period) {
+            if (priceHistory.length < period) return currentPrice;
+            let recent = priceHistory.slice(-period);
+            let sum = 0;
+            for (let i = 0; i < recent.length; i++) sum += recent[i];
+            return sum / period;
+        }
+
+        // Update numbers on screen
+        function updateUI() {
+            cashEl.textContent = cash.toFixed(2);
+            let portfolioValue = 0;
+            for (let h of holdings) portfolioValue += h.qty * currentPrice;
+            portfolioValEl.textContent = portfolioValue.toFixed(2);
+            totalEquityEl.textContent = (cash + portfolioValue).toFixed(2);
+            priceEl.textContent = currentPrice.toFixed(2);
+
+            let period = parseInt(smaPeriodInput.value) || 20;
+            let sma = computeSMA(period);
+            smaEl.textContent = sma.toFixed(2);
+            signalEl.textContent = currentPrice < sma ? 'BUY 📈' : 'HOLD 🤔';
+
+            // Draw holdings table
+            let html = '';
+            if (holdings.length === 0) {
+                html = '<tr><td colspan="5">No stocks yet</td></tr>';
+            } else {
+                for (let h of holdings) {
+                    let profit = (currentPrice - h.buyPrice) / h.buyPrice * 100;
+                    html += `<tr>
+                        <td>${h.symbol}</td>
+                        <td>${h.qty}</td>
+                        <td>${h.buyPrice.toFixed(2)}</td>
+                        <td>${currentPrice.toFixed(2)}</td>
+                        <td style="color:${profit>=0?'green':'red'}">${profit.toFixed(1)}%</td>
+                    </tr>`;
+                }
+            }
+            holdingsBody.innerHTML = html;
+        }
+
+        // Write a message in the log
+        function log(message, type) {
+            let entry = document.createElement('div');
+            let time = new Date().toLocaleTimeString();
+            entry.textContent = `[${time}] ${message}`;
+            if (type === 'buy') entry.style.color = 'lightgreen';
+            else if (type === 'sell') entry.style.color = 'skyblue';
+            logContainer.prepend(entry);
+            if (logContainer.children.length > 20) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // Make a random price change (like a wiggly line)
+        function generatePrice() {
+            let change = (Math.random() - 0.5) * 3;
+            let newPrice = currentPrice + change;
+            if (newPrice < 1) newPrice = 1;
+            if (newPrice > 200) newPrice = 200;
+            return newPrice;
+        }
+
+        // This is where the robot decides to buy or sell
+        function checkAndTrade() {
+            lastPrice = currentPrice;
+            currentPrice = generatePrice();
+
+            priceHistory.push(currentPrice);
+            if (priceHistory.length > 100) priceHistory.shift();
+
+            let period = parseInt(smaPeriodInput.value) || 20;
+            let profitTarget = 1 + (parseFloat(profitTargetInput.value) / 100) || 1.05;
+            let sma = computeSMA(period);
+
+            // SELL if price is high enough
+            for (let i = holdings.length - 1; i >= 0; i--) {
+                let h = holdings[i];
+                if (currentPrice >= h.buyPrice * profitTarget) {
+                    cash += h.qty * currentPrice;
+                    log(`💰 SOLD ${h.qty} ${h.symbol} at ${currentPrice.toFixed(2)}`, 'sell');
+                    holdings.splice(i, 1);
+                }
+            }
+
+            // BUY if price is low
+            if (currentPrice < sma && cash >= currentPrice) {
+                let sharesToBuy = Math.floor(cash / currentPrice);
+                if (sharesToBuy > 0) {
+                    cash -= sharesToBuy * currentPrice;
+                    holdings.push({ symbol: 'SIM', qty: sharesToBuy, buyPrice: currentPrice });
+                    log(`✅ BOUGHT ${sharesToBuy} shares at ${currentPrice.toFixed(2)}`, 'buy');
+                }
+            }
+
+            updateUI();
+
+            // Update chart
+            let now = new Date().toLocaleTimeString();
+            priceLabels.push(now);
+            priceDataset.push(currentPrice);
+            smaDataset.push(sma);
+            if (priceLabels.length > 20) {
+                priceLabels.shift();
+                priceDataset.shift();
+                smaDataset.shift();
+            }
+            priceChart.update();
+        }
+
+        // This runs the robot over and over
+        function runRobot() {
+            if (!isRunning) return;
+            checkAndTrade();
+            let interval = parseInt(updateIntervalInput.value) * 1000 || 5000;
+            timeoutId = setTimeout(runRobot, interval);
+        }
+
+        // Start when page loads
+        window.addEventListener('load', () => {
+            initChart();
+            updateUI();
+            runRobot();
+        });
+
+        // Stop if we leave the page
+        window.addEventListener('beforeunload', () => {
+            if (timeoutId) clearTimeout(timeoutId);
+        });
+
+        // Fancy dark/light mode
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            document.body.style.background = document.body.style.background === '#b8e1fc' ? '#2c3e50' : '#b8e1fc';
+        });
+    </script>
+</body>
+</html>
